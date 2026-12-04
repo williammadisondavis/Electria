@@ -30,6 +30,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          DATABASE_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
+          DIRECT_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
       - run: npm run db:validate
         env:
           DATABASE_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
@@ -43,6 +46,10 @@ jobs:
           DATABASE_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
           DIRECT_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
       - run: npm run build
+        env:
+          DATABASE_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
+          DIRECT_URL: postgresql://electriaci:electriaci@localhost:5432/electria?schema=public
+          AUTH_SECRET: ci-test-secret-not-for-production
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

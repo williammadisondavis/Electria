@@ -1,71 +1,93 @@
 # Electria
 
-Next.js App Router and TypeScript application foundation for Electria.
+Electria is a database-backed marketplace for renting e-bikes, electric
+scooters, and electric skateboards. The Next.js App Router application uses
+PostgreSQL through Prisma, Credentials authentication through Auth.js, and a
+clearly labeled simulated test-payment gateway when Stripe keys are absent.
 
-## Setup
+## Local setup
 
-1. Install Node.js 24 or newer.
-2. Clone the repository and enter its root directory.
-3. Install dependencies with `npm ci`.
-4. Copy `.env.example` to `.env` if you need local integrations.
-5. To work with the database, set `DATABASE_URL` and `DIRECT_URL` to your
-   PostgreSQL connection strings.
-6. Create/update the database from committed migrations with `npm run db:migrate`.
-7. Start the development server with `npm run dev`.
-8. Open [http://localhost:3000](http://localhost:3000).
+Requirements: Node.js 24 or newer and access to a PostgreSQL database. Supabase
+is used for the shared demo database.
 
-## Repository structure
+1. Copy `.env.example` to `.env.local`.
+2. In Supabase's **Connect** menu, get the transaction-pooler URL and the direct
+   PostgreSQL URL. Set the pooler URL as `DATABASE_URL` and the direct URL as
+   `DIRECT_URL`. Keep credentials private and URL-encode special characters in
+   passwords.
+3. Generate an Auth.js secret locally with `openssl rand -base64 32` and set
+   it as `AUTH_SECRET` in `.env.local`.
+4. Install packages and generate Prisma Client:
 
-- `app/` - App Router pages, layouts, and API route handlers.
-- `components/` - Shared UI components.
-- `lib/` - Shared application logic and API conventions.
-- `prisma/` - Prisma files; schema work is deferred to its dedicated ticket.
-- `docs/` - Setup, decisions, and design documentation.
-- `test/` - Contract tests.
-- `legacy/` - Preserved Express prototype.
+   ```sh
+   npm ci
+   ```
 
-See [docs/design/](./docs/design/) for the status of the source design
-documents and [docs/decisions.md](./docs/decisions.md) for recorded decisions.
+5. Apply committed migrations and seed the demo accounts/listings:
 
-## Scripts
+   ```sh
+   npm run db:deploy
+   npm run db:seed
+   ```
 
-| Script                 | Purpose                                                                   |
-| ---------------------- | ------------------------------------------------------------------------- |
-| `npm run dev`          | Start Next.js in development mode.                                        |
-| `npm run build`        | Create a production build.                                                |
-| `npm start`            | Serve the production build.                                               |
-| `npm run lint`         | Run ESLint.                                                               |
-| `npm run typecheck`    | Run the TypeScript compiler without emitting files.                       |
-| `npm test`             | Run API contract tests.                                                   |
-| `npm run format`       | Format application, test, and scaffold documentation files with Prettier. |
-| `npm run format:check` | Verify formatting.                                                        |
-| `npm run db:validate`  | Validate the Prisma schema.                                               |
-| `npm run db:generate`  | Generate the Prisma Client.                                               |
-| `npm run db:migrate`   | Apply/create migrations in development.                                   |
-| `npm run db:deploy`    | Apply committed migrations in deployment environments.                    |
-| `npm run db:status`    | Check migration status.                                                   |
+   The seed is idempotent. Do not run `db:deploy` against an existing database
+   until you have checked its data and migration history. See
+   [docs/schema-changes.md](./docs/schema-changes.md).
 
-Database schema decisions and existing-database migration instructions are in
-[docs/schema-changes.md](./docs/schema-changes.md).
+6. Start the app:
 
-## Branching and pull requests
+   ```sh
+   npm run dev
+   ```
 
-Create a feature branch from `main`, push it, and open a pull request. Each PR
-requires one review and passing CI before it is merged. The CI workflow runs
-lint, type checks, tests, and a production build.
+   Open [http://localhost:3000](http://localhost:3000).
 
-Connect this GitHub repository to Vercel and enable deployments for pull
-requests in the Vercel project's Git settings. Vercel then creates a preview
-deployment for each PR; production deployments use the configured production
-branch.
+Prisma CLI commands load `.env.local`. `npm ci` runs `prisma generate` through
+the `postinstall` script. If regenerating manually, run `npm run db:generate`.
 
-## Definition of Done
+## Demo accounts
 
-- Changes are merged to `main` through a PR with one approval and passing CI.
-- The ticket's acceptance criteria and listed manual scenarios are verified.
-- New logic and permission checks have tests.
-- No secrets or `.env` files are committed; API responses expose no password
-  hashes or contact details.
-- UI changes work in current Chrome, Safari, and Firefox.
-- Any deviation from the wireframes or ERD is documented in the PR.
-- The reviewer checks off the ticket's acceptance criteria before completion.
+All seeded demo accounts use the password `Password123!`.
+
+| Email                  | Role                  |
+| ---------------------- | --------------------- |
+| `rider@electria.demo`  | Rider only            |
+| `renter@electria.demo` | Renter only           |
+| `both@electria.demo`   | Both rider and renter |
+| `dana@electria.demo`   | Renter                |
+| `alex@electria.demo`   | Renter                |
+
+Payments use a simulated gateway until valid Stripe test-mode keys are
+configured. The demo success number is `4242 4242 4242 4242`; any other
+16-digit number is declined. The app stores payment attempts but never card
+data, and the simulated flow does not charge a card.
+
+## Useful commands
+
+| Command                                   | Purpose                                 |
+| ----------------------------------------- | --------------------------------------- |
+| `npm run dev`                             | Start the development server            |
+| `npm run lint`                            | Run ESLint                              |
+| `npm run typecheck`                       | Run TypeScript checks                   |
+| `npm test`                                | Run focused unit and API contract tests |
+| `npm run build`                           | Create the production build             |
+| `npm run format` / `npm run format:check` | Format/check supported source and docs  |
+| `npm run db:status`                       | Check migration status                  |
+| `npm run db:deploy`                       | Apply committed migrations              |
+| `npm run db:seed`                         | Idempotently seed demo data             |
+| `npm run db:validate`                     | Validate Prisma schema                  |
+
+## Architecture and documentation
+
+- `app/` contains App Router pages and API route handlers.
+- `lib/` contains the shared Prisma client and pure booking/payment rules.
+- `prisma/` contains the ten-entity MVP schema, migrations, and seed script.
+- `docs/demo-script.md` and `docs/requirements-status.md` describe the live
+  demonstration and the honest implementation status.
+- `docs/design/` contains the source wireframes and ERD.
+- `legacy/` is the preserved Express prototype and is not used by the app.
+
+See [docs/tech-stack.md](./docs/tech-stack.md),
+[docs/decisions.md](./docs/decisions.md), and
+[docs/schema-changes.md](./docs/schema-changes.md) for implementation details.
+No live Vercel URL is configured in this repository yet.
