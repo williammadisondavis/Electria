@@ -2,6 +2,13 @@ export type AppRole = "rider" | "renter" | "both" | "admin";
 export type BookingStatus =
   "requested" | "confirmed" | "completed" | "cancelled";
 
+export function bookingStatusLabel(
+  status: BookingStatus,
+  approvedAt: Date | string | null,
+) {
+  return status === "requested" && approvedAt ? "awaiting payment" : status;
+}
+
 export type BookingSnapshot = {
   status: BookingStatus;
   approvedAt: Date | null;

@@ -204,9 +204,11 @@ export default function BookingDetail({ id }: { id: string }) {
                   {index <= currentStep ? "✓ " : ""}
                   {step[0].toUpperCase() + step.slice(1)}
                 </span>
-                {step === "requested" && booking.approvedAt && (
-                  <span className="muted"> · Approved, awaiting payment</span>
-                )}
+                {step === "requested" &&
+                  booking.status === "requested" &&
+                  booking.approvedAt && (
+                    <span className="muted"> · Approved, awaiting payment</span>
+                  )}
               </li>
             ))}
           </ol>

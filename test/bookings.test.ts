@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  bookingStatusLabel,
   calculateBookingPrice,
   canAccessBooking,
   canManageListings,
@@ -121,4 +122,11 @@ test("reviews require a completed booking and the other participant", () => {
     canReviewBooking(booking, "rider-id", "owner-id", ["rider-id"]),
     false,
   );
+});
+
+test("payment approval label disappears once the booking is confirmed", () => {
+  const approvedAt = new Date("2027-01-01T00:00:00.000Z");
+  assert.equal(bookingStatusLabel("requested", approvedAt), "awaiting payment");
+  assert.equal(bookingStatusLabel("confirmed", approvedAt), "confirmed");
+  assert.equal(bookingStatusLabel("requested", null), "requested");
 });

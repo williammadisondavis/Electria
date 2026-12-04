@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { bookingStatusLabel } from "@/lib/bookings";
 import { formatMoney, vehicleCategories } from "@/lib/listing-view";
 import styles from "./host.module.css";
 
@@ -270,9 +271,7 @@ export default function OwnerDashboard() {
                     </div>
                     <div className={styles.actions}>
                       <span className="status" data-state={booking.status}>
-                        {booking.approvedAt
-                          ? "awaiting payment"
-                          : booking.status}
+                        {bookingStatusLabel(booking.status, booking.approvedAt)}
                       </span>
                       {booking.status === "requested" && (
                         <>

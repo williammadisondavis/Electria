@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { bookingStatusLabel } from "@/lib/bookings";
 import { formatMoney } from "@/lib/listing-view";
 import styles from "./bookings.module.css";
 
@@ -151,7 +152,7 @@ export default function RiderBookings({
                   </span>
                 </span>
                 <span className="status" data-state={booking.status}>
-                  {booking.approvedAt ? "awaiting payment" : booking.status}
+                  {bookingStatusLabel(booking.status, booking.approvedAt)}
                 </span>
               </button>
             ))}
