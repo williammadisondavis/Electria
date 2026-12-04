@@ -47,10 +47,10 @@ before the shared-database migration if its outcomes differ.
 
 ## Migration workflow
 
-For a clean PostgreSQL database, set `DATABASE_URL` and `DIRECT_URL` in the
-local `.env`, then run `npm run db:migrate`. This creates the legacy baseline
-and applies the MVP schema. `migrate dev` requires a database user that can
-create/use a shadow database.
+Prisma CLI loads `.env.local`. For a clean PostgreSQL database, set
+`DATABASE_URL` and `DIRECT_URL`, then run `npm run db:deploy`. This applies the
+legacy baseline and the MVP schema. `npm run db:migrate` is intended for local
+development and requires a database user that can create/use a shadow database.
 
 If the shared Supabase database already has the three tables from
 `sql/001_users_vehicle_types_vehicles.sql` and has no Prisma migration history,
@@ -63,7 +63,9 @@ npm run db:deploy
 ```
 
 For a new, empty Supabase database, use `npm run db:deploy` without resolving
-the baseline. Do not mark the baseline as applied on an empty database.
+the baseline. Do not mark the baseline as applied on an empty database. Once
+migrations are applied, run `npm run db:seed`; the seed is safe to re-run.
 
-The shared Supabase migration has not been run from this workspace: no database
-connection URLs were configured. Never commit real connection strings.
+The MVP migrations have been applied to the configured demo database and the
+seed has been run more than once to verify idempotence. Never commit real
+connection strings or passwords.

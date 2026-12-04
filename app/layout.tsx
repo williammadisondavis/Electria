@@ -20,7 +20,7 @@ export default function RootLayout({
         <footer className="site-footer">
           <div className="container">
             <strong>Electria</strong>
-            <span>Frontend demo · Changes stay in this browser</span>
+            <span>Local electric rides, shared by the community</span>
           </div>
         </footer>
       </body>

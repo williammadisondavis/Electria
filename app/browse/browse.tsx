@@ -2,41 +2,91 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { categories, categoryImages, money } from "@/lib/electria-demo";
-import { useElectriaDemo } from "@/lib/use-electria-demo";
+import { useEffect, useState } from "react";
+import {
+  categoryImages,
+  formatMoney,
+  vehicleCategories,
+} from "@/lib/listing-view";
 import styles from "./browse.module.css";
 
+type ListingCard = {
+  id: string;
+  title: string;
+  dailyRate: string;
+  currency: string;
+  city: string;
+  area: string;
+  category: keyof typeof categoryImages;
+  photoUrl: string | null;
+  ownerDisplayName: string;
+  averageRating: number | null;
+  reviewCount: number;
+};
+
+type ListingsResponse = {
+  listings: ListingCard[];
+  cities: string[];
+  error?: string;
+};
+
 export default function Browse() {
-  const { listings } = useElectriaDemo();
   const [city, setCity] = useState("");
   const [category, setCategory] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [sort, setSort] = useState("featured");
+  const [sort, setSort] = useState("price-low");
+  const [result, setResult] = useState<{
+    key: string;
+    listings: ListingCard[];
+    cities: string[];
+    error: string;
+  } | null>(null);
 
-  const active = listings.filter((listing) => listing.active);
-  const cities = Array.from(
-    new Set(active.map((listing) => listing.city)),
-  ).sort();
-  const results = active.filter(
-    (listing) =>
-      (!city || city === listing.city) &&
-      (!category || category === listing.category) &&
-      (maxPrice === "" || listing.centsPerDay <= Number(maxPrice) * 100),
-  );
+  const query = new URLSearchParams({ sort });
+  if (city) query.set("city", city);
+  if (category) query.set("type", category);
+  if (maxPrice) query.set("maxPrice", maxPrice);
+  const queryString = query.toString();
+  const currentResult = result?.key === queryString ? result : null;
+  const loading = currentResult === null;
+  const error = currentResult?.error ?? "";
+  const listings = currentResult?.listings ?? [];
+  const activeCities = currentResult?.cities ?? [];
 
-  if (sort === "price-low") {
-    results.sort((a, b) => a.centsPerDay - b.centsPerDay);
-  }
-  if (sort === "price-high") {
-    results.sort((a, b) => b.centsPerDay - a.centsPerDay);
-  }
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/listings?${queryString}`, { signal: controller.signal })
+      .then(async (response) => {
+        const result = (await response.json()) as ListingsResponse;
+        if (!response.ok)
+          throw new Error(result.error ?? "Unable to load rides.");
+        setResult({
+          key: queryString,
+          listings: result.listings,
+          cities: result.cities,
+          error: "",
+        });
+      })
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError")
+          return;
+        setResult({
+          key: queryString,
+          listings: [],
+          cities: [],
+          error:
+            cause instanceof Error ? cause.message : "Unable to load rides.",
+        });
+      });
+
+    return () => controller.abort();
+  }, [queryString]);
 
   function resetFilters() {
     setCity("");
     setCategory("");
     setMaxPrice("");
-    setSort("featured");
+    setSort("price-low");
   }
 
   return (
@@ -80,7 +130,7 @@ export default function Browse() {
               onChange={(event) => setCity(event.target.value)}
             >
               <option value="">Any city</option>
-              {cities.map((name) => (
+              {activeCities.map((name) => (
                 <option key={name}>{name}</option>
               ))}
             </select>
@@ -92,7 +142,7 @@ export default function Browse() {
               onChange={(event) => setCategory(event.target.value)}
             >
               <option value="">All vehicle types</option>
-              {categories.map((name) => (
+              {vehicleCategories.map((name) => (
                 <option key={name}>{name}</option>
               ))}
             </select>
@@ -102,7 +152,8 @@ export default function Browse() {
             <input
               type="number"
               min="0"
-              step="1"
+              max="1000"
+              step="0.01"
               placeholder="Any price"
               value={maxPrice}
               onChange={(event) => setMaxPrice(event.target.value)}
@@ -111,7 +162,9 @@ export default function Browse() {
         </div>
         <div className={styles.resultBar}>
           <p className="muted" role="status">
-            {results.length} {results.length === 1 ? "ride" : "rides"} found
+            {loading
+              ? "Loading rides…"
+              : `${listings.length} ${listings.length === 1 ? "ride" : "rides"} found`}
           </p>
           <label className={"field " + styles.sort}>
             Sort by
@@ -119,15 +172,20 @@ export default function Browse() {
               value={sort}
               onChange={(event) => setSort(event.target.value)}
             >
-              <option value="featured">Recommended</option>
               <option value="price-low">Price: low to high</option>
               <option value="price-high">Price: high to low</option>
+              <option value="featured">Recently added</option>
             </select>
           </label>
         </div>
-        {results.length > 0 ? (
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {!loading && !error && listings.length > 0 ? (
           <div className={styles.grid}>
-            {results.map((listing) => (
+            {listings.map((listing) => (
               <Link
                 href={"/listings/" + listing.id}
                 className={styles.card}
@@ -138,9 +196,10 @@ export default function Browse() {
                   data-category={listing.category}
                 >
                   <Image
-                    src={categoryImages[listing.category]}
+                    src={listing.photoUrl ?? categoryImages[listing.category]}
                     alt=""
                     fill
+                    unoptimized
                     sizes="(max-width: 550px) 95vw, (max-width: 960px) 47vw, 33vw"
                   />
                 </div>
@@ -151,16 +210,20 @@ export default function Browse() {
                   <div className={styles.cardTitle}>
                     <h3>{listing.title}</h3>
                     <span>
-                      <strong>{money(listing.centsPerDay)}</strong>
+                      <strong>{formatMoney(listing.dailyRate)}</strong>
                       <span className="muted"> / day</span>
                     </span>
                   </div>
-                  <p className={"muted " + styles.location}>{listing.area}</p>
+                  <p className={"muted " + styles.location}>
+                    {listing.area} · {listing.ownerDisplayName}
+                    {listing.averageRating !== null &&
+                      ` · ★ ${listing.averageRating.toFixed(1)} (${listing.reviewCount})`}
+                  </p>
                 </div>
               </Link>
             ))}
           </div>
-        ) : (
+        ) : !loading && !error ? (
           <div className="empty">
             <h3>No rides match these filters.</h3>
             <p className="muted">Try another city, vehicle type, or price.</p>
@@ -169,10 +232,10 @@ export default function Browse() {
               className="button secondary"
               onClick={resetFilters}
             >
-              Show all rides
+              Clear filters
             </button>
           </div>
-        )}
+        ) : null}
       </section>
     </main>
   );
